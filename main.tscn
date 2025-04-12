@@ -1,76 +1,53 @@
-[gd_scene load_steps=12 format=3 uid="uid://bypfh5lol3spr"]
+[gd_scene load_steps=9 format=3 uid="uid://bypfh5lol3spr"]
 
 [ext_resource type="Script" path="res://WorldManager.gd" id="1_wm"]
 [ext_resource type="Script" path="res://systems/TerrainGenerator.gd" id="2_tg"]
-[ext_resource type="Script" path="res://systems/CountryManager.gd" id="3_cm"]
+[ext_resource type="Script" path="res://systems/CountyManager.gd" id="3_cm"]
 [ext_resource type="Script" path="res://systems/UIManager.gd" id="4_um"]
-[ext_resource type="Resource" path="res://config/TerrainConfig.tres" id="5_tc"]
-[ext_resource type="Resource" path="res://config/WorldConfig.tres" id="6_wc"]
+[ext_resource type="Script" path="res://systems/GameStateManager.gd" id="5_cm"]
+[ext_resource type="Script" path="res://camera.gd" id="6_vwt3p"]
+[ext_resource type="Script" path="res://systems/EventSysten.gd" id="6_w76w7"]
 
 [sub_resource type="MultiMesh" id="MultiMesh_vemfw"]
-mesh = null
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4fw2s"]
-# ...保持原有样式数据不变...
-
-[sub_resource type="Theme" id="Theme_7cqci"]
-# ...保持原有主题数据不变...
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ltvly"]
-# ...保持原有样式数据不变...
-
-[sub_resource type="Theme" id="Theme_x1qt2"]
-# ...保持原有主题数据不变...
-
-[sub_resource type="LabelSettings" id="LabelSettings_7mk6v"]
-font_size = 20
 
 [node name="WorldManager" type="Node2D"]
 script = ExtResource("1_wm")
 
 [node name="GameStateManager" type="Node" parent="."]
-script = preload("res://systems/GameStateManager.gd")
+script = ExtResource("5_cm")
 
 [node name="TerrainGenerator" type="MultiMeshInstance2D" parent="."]
 script = ExtResource("2_tg")
-config = ExtResource("5_tc")
-world_config = ExtResource("6_wc")
 
-[node name="CountryManager" type="MultiMeshInstance2D" parent="."]
-script = ExtResource("3_cm")
+[node name="CountyManager" type="MultiMeshInstance2D" parent="."]
 multimesh = SubResource("MultiMesh_vemfw")
+script = ExtResource("3_cm")
 
 [node name="UIManager" type="CanvasLayer" parent="."]
-script = ExtResource("4_um")
 layer = 100
+script = ExtResource("4_um")
 
 [node name="MainMenu" type="Control" parent="UIManager"]
-visible = true
+layout_mode = 3
 anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
 
 [node name="ChoicePanel" type="Control" parent="UIManager/MainMenu"]
 visible = false
-
-
+anchors_preset = 0
 
 [node name="GameUI" type="CanvasLayer" parent="UIManager"]
 visible = false
 
-
-
 [node name="SetupUI" type="Control" parent="UIManager"]
 visible = false
-// 保持原有ui/setup节点结构...
-
+layout_mode = 3
+anchors_preset = 0
 
 [node name="CameraController" type="Camera2D" parent="."]
 position = Vector2(960, 540)
+script = ExtResource("6_vwt3p")
 
 [node name="EventSystem" type="Node" parent="."]
-script = preload("res://systems/EventSystem.gd")
-
-[connection signal="pressed" from="UIManager/MainMenu/ChoicePanel/VBoxContainer/Button" to="UIManager" method="_on_start_ok_pressed"]
-[connection signal="pressed" from="UIManager/MainMenu/ChoicePanel/VBoxContainer/Button2" to="UIManager" method="_on_unstart_on_pressed"]
-[connection signal="timeout" from="Timer" to="WorldManager" method="_on_timer_timeout"]
+script = ExtResource("6_w76w7")

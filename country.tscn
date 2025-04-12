@@ -3,7 +3,7 @@
 [sub_resource type="LabelSettings" id="LabelSettings_mw48c"]
 font_color = Color(0.827451, 0.372549, 0.603922, 1)
 
-[node name="country" type="Node2D"]
+[node name="County" type="Node2D"]
 
 [node name="Label" type="Label" parent="."]
 offset_right = 40.0

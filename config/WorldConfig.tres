@@ -1,3 +1,6 @@
 [gd_resource type="Resource" format=3 uid="uid://bmecpqy5wsk7a"]
 
 [resource]
+initial_county_count = 10
+world_size = Vector2(320, 240)
+time_scale = 1.0

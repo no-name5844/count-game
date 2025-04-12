@@ -1,16 +1,21 @@
-extends Node2D
-class_name County
 
+class_name County
+extends Node2D
 # 资源引用管理
 var region_data: RegionData
 var multimesh_instance: MultiMeshInstance2D
-var material: ShaderMaterial
+var county_material: ShaderMaterial
+var multimesh_id: int
 
 func initialize(config: CountyConfig) -> void:
 	load_config(config)
 	setup_rendering()
 	initialize_regions()
 
+func initialize_regions() -> void:
+	# 初始化区域的基本实现
+	pass
+	
 func load_config(config: CountyConfig) -> void:
 	region_data = config.region_data.duplicate()
 
@@ -38,4 +43,4 @@ func cleanup() -> void:
 		multimesh_instance.queue_free()
 	
 	region_data = null
-	material = null
+	county_material = null

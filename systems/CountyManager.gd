@@ -16,8 +16,19 @@ func _ready():
 
 # 基础接口 --------------------------------------------------
 func create_county(data: Dictionary) -> County:
+	var config = CountyConfig.new()
+	config.county_name = data.get("name", "")
+	config.county_color = data.get("color", Color.WHITE)
+	
+	# Initialize default RegionData
+	var region_data = RegionData.new()
+	region_data.name = data.get("name", "")
+	region_data.color = data.get("color", Color.WHITE)
+	config.region_data = region_data
+	
 	var new_county = COUNTY_SCENE.new()
-	new_county.initialize(data)
+	new_county.initialize(config)
+	
 	_assign_render_target(new_county)
 	counties.append(new_county)
 	add_child(new_county)
@@ -90,3 +101,13 @@ func clear_all() -> void:
 func update_all_transforms() -> void:
 	for county in counties:
 		county.update_transform()
+
+# 初始County生成 --------------------------------------------
+func generate_initial_countries(seed: int, count: int = 10) -> void:
+	randomize()
+	for i in range(count):
+		var data = {
+			"name": "County_%d" % i,
+			"color": Color(randf(), randf(), randf())
+		}
+		create_county(data)

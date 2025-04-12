@@ -34,7 +34,7 @@ const TERRAIN_COLORS := {
 # 场景中必须包含名为 MultiMeshInstance2D 的节点
 
 
-func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int, terrain_thresholds: Array,node) -> void:
+func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int, gradient:Gradient,node) -> void:
 	map_size = _map_size
 	tile_size = _tile_size
 	multi_mesh_instance=node
@@ -53,17 +53,17 @@ func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int
 		for y in map_size.y:
 			var instance_index = calculate_instance_index(x, y)
 			var noise_value = (noise.get_noise_2d(x, y) + 1.0) / 2.0
-			var terrain_type = determine_terrain_type(noise_value, terrain_thresholds)
+			var terrain_type = determine_terrain_type(noise_value, gradient.offsets)
 			
 			# 存储地形数据
 			terrain_data[x][y] = {
 				"instance_index": instance_index,
 				"terrain_type": terrain_type,
-				"base_color": TERRAIN_COLORS[terrain_type]
+				"base_color": gradient.sample(noise_value)
 			}
 			
 			# 设置实例属性
-			set_instance_properties(x, y, instance_index, terrain_type)
+			set_instance_properties(x, y, instance_index, gradient.sample(noise_value))
 	
 	# 应用MultiMesh到场景
 	multi_mesh_instance.multimesh = multimesh
@@ -92,13 +92,13 @@ func determine_terrain_type(height: float, thresholds: Array) -> TERRAIN_TYPE:
 	return TERRAIN_TYPE.DEEP_SEA
 
 # 设置实例属性
-func set_instance_properties(x: int, y: int, index: int, terrain_type: TERRAIN_TYPE):
+func set_instance_properties(x: int, y: int, index: int, color:Color):
 	var position = Vector2(
 		x * tile_size + tile_size / 2.0,
 		y * tile_size + tile_size / 2.0
 	)
 	multimesh.set_instance_transform_2d(index, Transform2D(0.0, position))
-	multimesh.set_instance_color(index, TERRAIN_COLORS[terrain_type])
+	multimesh.set_instance_color(index, color)
 
 # 输入处理
 func get_terrain_index_at_position(screen_pos: Vector2) -> int:

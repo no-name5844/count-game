@@ -1,3 +1,10 @@
 [gd_resource type="Resource" format=3 uid="uid://de17xupm5mswe"]
 
 [resource]
+height_scale = 100.0
+terrain_gradient = ExtResource("uid://blnxmvjl5gffb")
+noise_settings = {
+"octaves": 4,
+"period": 200.0,
+"persistence": 0.5
+}
