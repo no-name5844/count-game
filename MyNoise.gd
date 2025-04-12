@@ -1,2 +1,2 @@
 extends FastNoiseLite
-class_name MyNoise
+class_name 
