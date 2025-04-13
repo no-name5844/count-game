@@ -99,21 +99,29 @@ func clear_all() -> void:
 
 # 位置查询 --------------------------------------------------
 func get_county_at_position(grid_pos: Vector2) -> County:
+	# 从TerrainGenerator获取tile_size
+	var tile_size = get_node("/root/WorldManager/TerrainGenerator").tile_size
+	
 	# 查找与网格坐标匹配的County
 	print("正在查找匹配County的网格坐标: ", grid_pos)
+	print("使用的tile_size: ", tile_size)
 	
 	for county in counties:
+		# 使用与TerrainGenerator一致的坐标转换公式
 		var county_grid_pos = Vector2(
-			floor(county.position.x / active_batches[0].instance.multimesh.mesh.size.x),
-			floor(county.position.y / active_batches[0].instance.multimesh.mesh.size.y)
+			floor(county.position.x / tile_size),
+			floor(county.position.y / tile_size)
 		)
+		
 		print("County位置检查: ", {
 			"名称": county.county_name,
 			"实际位置": county.position,
 			"计算网格坐标": county_grid_pos,
 			"目标网格坐标": grid_pos,
-			"匹配": county_grid_pos == grid_pos
+			"匹配": county_grid_pos == grid_pos,
+			"tile_size": tile_size
 		})
+		
 		if county_grid_pos == grid_pos:
 			print("找到匹配的County: ", county.county_name)
 			return county
@@ -129,9 +137,26 @@ func update_all_transforms() -> void:
 # 初始County生成 --------------------------------------------
 func generate_initial_countries(seed: int, count: int = 10) -> void:
 	randomize()
+	
+	# 获取地形参数
+	var terrain = get_node("/root/WorldManager/TerrainGenerator")
+	var map_size = terrain.map_size
+	var tile_size = terrain.tile_size
+	
 	for i in range(count):
+		# 生成随机位置（确保在map范围内）
+		var x = randi() % int(map_size.x * 0.8) + map_size.x * 0.1
+		var y = randi() % int(map_size.y * 0.8) + map_size.y * 0.1
+		var world_pos = Vector2(x * tile_size, y * tile_size)
+		
 		var data = {
 			"name": "County_%d" % i,
-			"color": Color(randf(), randf(), randf())
+			"color": Color(randf(), randf(), randf()),
+			"position": {"x": world_pos.x, "y": world_pos.y}
 		}
+		
+		print("生成County_%d: 世界坐标=%s 网格坐标=(%d,%d)" % [
+			i, world_pos, x, y
+		])
+		
 		create_county(data)

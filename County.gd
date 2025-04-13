@@ -1,6 +1,10 @@
 
 class_name County
 extends Node2D
+
+# 郡县属性
+var county_name: String = ""
+
 # 核心游戏属性
 signal economy_updated(gdp: float, resources: Dictionary)
 signal military_changed(power: float)
@@ -34,6 +38,7 @@ var county_material: ShaderMaterial
 var multimesh_id: int
 
 func initialize(config: CountyConfig) -> void:
+	county_name = config.county_name
 	load_config(config)
 	setup_rendering()
 	setup_gameplay_systems()

@@ -35,10 +35,19 @@ const TERRAIN_COLORS := {
 # 场景中必须包含名为 MultiMeshInstance2D 的节点
 
 
-func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int, gradient:Gradient,node,thresholds:Array) -> void:
+func generate_terrain(noise: MyCustomNoise, _map_size: Vector2i, _tile_size: int, gradient:Gradient,node,thresholds:Array) -> void:
 	map_size = _map_size
 	tile_size = _tile_size
 	multi_mesh_instance=node
+	
+	# 使用MyCustomNoise的优化方法生成地形数据
+	var heightmap_data: Dictionary
+
+	heightmap_data = {
+		"heightmap": noise.generate_world_noise(map_size.x, map_size.y).get("noise_map"),
+		"stats": noise.generate_world_noise(map_size.x, map_size.y).get("stats")
+	}
+	
 	# 初始化MultiMesh
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_2D
@@ -53,7 +62,8 @@ func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int
 		terrain_data[x].resize(map_size.y)
 		for y in map_size.y:
 			var instance_index = calculate_instance_index(x, y)
-			var noise_value = (noise.get_noise_2d(x, y) + 1.0) / 2.0
+			var index = y * map_size.x + x
+			var noise_value = heightmap_data.get("heightmap")[index]
 			var terrain_type = determine_terrain_type(noise_value, thresholds)
 			
 			# 存储地形数据
@@ -103,7 +113,18 @@ func set_instance_properties(x: int, y: int, index: int, color:Color):
 
 # 输入处理
 func get_terrain_index_at_position(screen_pos: Vector2) -> int:
-	var local_pos = self.global_transform.affine_inverse() * screen_pos
+	# 获取相机变换
+	var viewport = get_viewport()
+		
+	var camera = viewport.get_camera_2d()
+
+		
+	var camera_transform = camera.get_viewport_transform()
+	
+	# 坐标转换：屏幕→世界→局部
+	var global_click_pos = screen_pos
+	var world_pos = camera_transform.affine_inverse() * global_click_pos
+	var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
 	var grid_x = floor(local_pos.x / tile_size)
 	var grid_y = floor(local_pos.y / tile_size)
 	
@@ -131,8 +152,15 @@ func _ready():
 # 处理点击事件
 func handle_click(event: InputEventMouseButton) -> Dictionary:
 	# 获取相机变换
-	var camera = get_viewport().get_camera_2d()
-	var camera_transform = camera.get_camera_transform()
+	var viewport = get_viewport()
+	if viewport == null:
+		return {"is_within_bounds": false}
+		
+	var camera = viewport.get_camera_2d()
+	if camera == null:
+		return {"is_within_bounds": false}
+		
+	var camera_transform = camera.get_viewport_transform()
 	
 	# 坐标转换：屏幕→世界→局部
 	var global_click_pos = event.position
@@ -140,23 +168,11 @@ func handle_click(event: InputEventMouseButton) -> Dictionary:
 	var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
 	
 	# 显示调试标记
-	debug_marker.position = world_pos
-	debug_marker.show()
 	
 	# 计算网格坐标
 	var grid_x = floor(local_pos.x / tile_size)
 	var grid_y = floor(local_pos.y / tile_size)
 	
-	# 调试输出
-	print("点击位置计算: ", {
-		"屏幕坐标": global_click_pos,
-		"世界坐标": world_pos,
-		"局部坐标": local_pos,
-		"网格坐标": Vector2(grid_x, grid_y),
-		"tile_size": tile_size,
-		"相机位置": camera.position,
-		"相机缩放": camera.zoom
-	})
 	# 边界检查
 	if is_within_bounds(grid_x, grid_y):
 		var grid_pos = Vector2i(grid_x, grid_y)
@@ -202,6 +218,7 @@ func _input(event: InputEvent):
 	
 	# 处理鼠标点击事件
 	if event is InputEventMouseButton:
+		handle_click(event)
 		if event.pressed:
 			handle_press(event)
 		else:

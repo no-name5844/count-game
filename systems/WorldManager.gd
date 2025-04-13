@@ -55,10 +55,10 @@ func _on_terrain_click(data: Dictionary):
 func initialize_world():
 	var world_seed = Time.get_unix_time_from_system()
 	
-	# 创建噪声对象
-	var noise = FastNoiseLite.new()
-	noise.seed = world_seed
-	noise.frequency=0.005
+	# 创建自定义噪声对象
+	var noise = MyCustomNoise.new()
+	noise.MCN_set_seed(world_seed)
+	
 	# 从配置获取参数
 	var map_size = Vector2i(320, 240) if not terrain_config else terrain_config.map_size
 	var tile_size = 8 if not terrain_config else terrain_config.tile_size
@@ -72,8 +72,13 @@ func initialize_world():
 		if not gradient:
 			push_error("Failed to load fallback terrain gradient")
 			return
-	# 正确初始化地形
-	terrain.generate_terrain(noise, map_size, tile_size,gradient, terrain,thresholds)
+	
+	# 使用优化后的地形生成方法
+	var world_noise = noise.generate_world_noise(map_size.x, map_size.y)
+	terrain.generate_terrain(noise, map_size, tile_size, gradient, terrain, thresholds)
+	
+	# 打印世界生成统计信息
+	print("World generation stats: ", world_noise["stats"])
 	# 初始化国家
 	var initial_count = 10
 	if world_config:
