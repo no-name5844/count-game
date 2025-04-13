@@ -1,10 +1,16 @@
-[gd_resource type="Resource" format=3 uid="uid://de17xupm5mswe"]
+[gd_resource type="Resource" script_class="TerrainConfig" load_steps=3 format=3 uid="uid://o1ecydb5nxes"]
 
+[ext_resource type="Script" path="res://config/TerrainConfig.gd" id="1_f1m3q"]
+[ext_resource type="Gradient" path="res://resources//textures//terrain_gradient.tres" id="2_f1m3q"]
 [resource]
+script = ExtResource("1_f1m3q")
+map_size = Vector2i(320, 240)
+tile_size = 8
 height_scale = 100.0
-terrain_gradient = ExtResource("uid://blnxmvjl5gffb")
+thresholds=[0.0, 0.3, 0.35, 0.4, 0.6, 0.8,0.95]
 noise_settings = {
 "octaves": 4,
 "period": 200.0,
 "persistence": 0.5
 }
+terrain_gradient=ExtResource("2_f1m3q")

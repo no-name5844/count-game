@@ -1,9 +1,0 @@
-[gd_resource type="Resource" format=3 uid="uid://County_config"]
-
-[resource]
-region_colors = [Color(0.8, 0.2, 0.2), Color(0.2, 0.8, 0.2), Color(0.2, 0.2, 0.8)]
-default_relations = {
-    "allied": 50,
-    "neutral": 0, 
-    "hostile": -50
-}

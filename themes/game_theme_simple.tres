@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3]
+
+[resource]
+default_font_size = 16
+
+[sub_resource type="StyleBoxFlat" id="PanelStyle"]
+bg_color = Color(0.1, 0.1, 0.15, 0.9)
+
+[theme]
+panel = SubResource("PanelStyle")
+font_color = Color(0.9, 0.9, 0.9)

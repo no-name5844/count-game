@@ -1,6 +1,9 @@
-[gd_resource type="Resource" format=3 uid="uid://bmecpqy5wsk7a"]
+[gd_resource type="Resource" script_class="WorldConfig" load_steps=2 format=3 uid="uid://bmecpqy5wsk7a"]
+
+[ext_resource type="Script" path="res://config/WorldConfig.gd" id="1_8m3q"]
 
 [resource]
+script = ExtResource("1_8m3q")
 initial_county_count = 10
 world_size = Vector2(320, 240)
 time_scale = 1.0

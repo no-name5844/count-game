@@ -97,6 +97,30 @@ func clear_all() -> void:
 		remove_county(c)
 	active_batches.clear()
 
+# 位置查询 --------------------------------------------------
+func get_county_at_position(grid_pos: Vector2) -> County:
+	# 查找与网格坐标匹配的County
+	print("正在查找匹配County的网格坐标: ", grid_pos)
+	
+	for county in counties:
+		var county_grid_pos = Vector2(
+			floor(county.position.x / active_batches[0].instance.multimesh.mesh.size.x),
+			floor(county.position.y / active_batches[0].instance.multimesh.mesh.size.y)
+		)
+		print("County位置检查: ", {
+			"名称": county.county_name,
+			"实际位置": county.position,
+			"计算网格坐标": county_grid_pos,
+			"目标网格坐标": grid_pos,
+			"匹配": county_grid_pos == grid_pos
+		})
+		if county_grid_pos == grid_pos:
+			print("找到匹配的County: ", county.county_name)
+			return county
+	
+	print("未找到匹配的County")
+	return null
+
 # 性能优化 --------------------------------------------------
 func update_all_transforms() -> void:
 	for county in counties:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CountyConfig" load_steps=3 format=3 uid="uid://County_config"]
+
+[ext_resource type="Script" path="res://config/CountyConfig.gd" id="1_9m3q"]
+[ext_resource type="Resource" path="res://config/RegionData.gd" id="2_rd4q"]
+
+[resource]
+script = ExtResource("1_9m3q")
+region_colors = [Color(0.8, 0.2, 0.2), Color(0.2, 0.8, 0.2), Color(0.2, 0.2, 0.8)]
+default_relations = {
+    "allied": 50,
+    "neutral": 0, 
+    "hostile": -50
+}
+region_data = ExtResource("2_rd4q")

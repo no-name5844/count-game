@@ -9,7 +9,24 @@ extends CanvasLayer
 @onready var game_ui: Control = %GameUI
 @onready var setup_ui: Control = %SetupUI
 
+var county_menu = preload("res://scenes/ui/CountyMenu.tscn")
+var current_county_menu: Control = null
+
+func open_county_menu(county: County) -> void:
+	if current_county_menu:
+		current_county_menu.queue_free()
+	
+	current_county_menu = county_menu.instantiate()
+	add_child(current_county_menu)
+	current_county_menu.setup(county)
+
+func close_county_menu() -> void:
+	if current_county_menu:
+		current_county_menu.queue_free()
+		current_county_menu = null
+
 func _on_game_state_changed(previous: GameStateManager.State, new: GameStateManager.State):
+	close_county_menu()
 	match new:
 		GameStateManager.State.UNSTARTED:
 			show_main_menu()
@@ -18,23 +35,45 @@ func _on_game_state_changed(previous: GameStateManager.State, new: GameStateMana
 		GameStateManager.State.WILL_START:
 			show_setup_ui()
 
+const TRANSITION_DURATION := 0.3
+
 func show_main_menu() -> void:
-	game_ui.hide()
-	setup_ui.hide()
+	await _transition_out([game_ui, setup_ui])
 	main_menu.show()
 	main_menu.initialize()
+	await _transition_in([main_menu])
 
 func show_game_ui() -> void:
-	main_menu.hide()
-	setup_ui.hide()
+	await _transition_out([main_menu, setup_ui])
 	game_ui.show()
 	game_ui.initialize()
+	await _transition_in([game_ui])
 
 func show_setup_ui() -> void:
-	main_menu.hide()
-	game_ui.hide()
+	await _transition_out([main_menu, game_ui])
 	setup_ui.show()
 	setup_ui.initialize()
+	await _transition_in([setup_ui])
+
+func _transition_out(uis: Array[Control]) -> void:
+	var tweens := []
+	for ui in uis:
+		if ui.visible:
+			var tween = create_tween()
+			tween.tween_property(ui, "modulate:a", 0.0, TRANSITION_DURATION)
+			tweens.append(tween)
+	
+	if tweens.size() > 0:
+		await get_tree().create_timer(TRANSITION_DURATION).timeout
+		for ui in uis:
+			ui.hide()
+			ui.modulate.a = 1.0
+
+func _transition_in(uis: Array[Control]) -> void:
+	for ui in uis:
+		ui.modulate.a = 0.0
+		var tween = create_tween()
+		tween.tween_property(ui, "modulate:a", 1.0, TRANSITION_DURATION)
 
 func update_time_display(year: int, month: int):
 	time_label.text = " %d年 - %s" % [year, _get_month_name(month)]

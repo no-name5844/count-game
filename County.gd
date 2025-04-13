@@ -1,7 +1,33 @@
 
 class_name County
 extends Node2D
-# 资源引用管理
+# 核心游戏属性
+signal economy_updated(gdp: float, resources: Dictionary)
+signal military_changed(power: float)
+signal diplomacy_event(event: String, target: County)
+
+# 玩家可交互系统
+var economy := {
+	"gdp": 10000.0,
+	"resources": {
+		"food": 1000,
+		"wood": 500,
+		"gold": 200
+	}
+}
+
+var military := {
+	"power": 100.0,
+	"units": [],
+	"defense": 50.0
+}
+
+var diplomacy := {
+	"relations": {},
+	"allies": []
+}
+
+# 资源引用
 var region_data: RegionData
 var multimesh_instance: MultiMeshInstance2D
 var county_material: ShaderMaterial
@@ -10,7 +36,46 @@ var multimesh_id: int
 func initialize(config: CountyConfig) -> void:
 	load_config(config)
 	setup_rendering()
-	initialize_regions()
+	setup_gameplay_systems()
+
+func setup_gameplay_systems() -> void:
+	# 经济系统
+	add_child(EconomySystem.new())
+	
+	# 军事系统
+	add_child(MilitarySystem.new())
+	
+	# 外交系统 
+	add_child(DiplomacySystem.new())
+	
+	# 玩家交互
+	set_process_input(true)
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		open_county_menu()
+
+func open_county_menu() -> void:
+	var menu = preload("res://scenes/ui/CountyMenu.tscn").instantiate()
+	get_tree().current_scene.add_child(menu)
+	menu.setup(self)
+
+# 基础经济操作
+func collect_taxes() -> void:
+	economy.gdp *= 1.1
+	economy_updated.emit(economy.gdp, economy.resources)
+
+# 基础军事操作 
+func train_unit(unit_type: String) -> void:
+	military.power += 10.0
+	military_changed.emit(military.power)
+
+# 基础外交操作
+func improve_relations(target: County) -> void:
+	if not target in diplomacy.relations:
+		diplomacy.relations[target] = 0
+	diplomacy.relations[target] += 10
+	diplomacy_event.emit("relations_improved", target)
 
 func initialize_regions() -> void:
 	# 初始化区域的基本实现

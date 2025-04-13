@@ -1,7 +1,8 @@
 
 class_name TerrainGenerator
-
 extends MultiMeshInstance2D
+
+signal terrain_clicked(data: Dictionary)
 var main:Node
 func set_node(node:MultiMeshInstance2D,_main:Node):
 	multi_mesh_instance=node
@@ -34,7 +35,7 @@ const TERRAIN_COLORS := {
 # 场景中必须包含名为 MultiMeshInstance2D 的节点
 
 
-func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int, gradient:Gradient,node) -> void:
+func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int, gradient:Gradient,node,thresholds:Array) -> void:
 	map_size = _map_size
 	tile_size = _tile_size
 	multi_mesh_instance=node
@@ -53,7 +54,7 @@ func generate_terrain(noise: FastNoiseLite, _map_size: Vector2i, _tile_size: int
 		for y in map_size.y:
 			var instance_index = calculate_instance_index(x, y)
 			var noise_value = (noise.get_noise_2d(x, y) + 1.0) / 2.0
-			var terrain_type = determine_terrain_type(noise_value, gradient.offsets)
+			var terrain_type = determine_terrain_type(noise_value, thresholds)
 			
 			# 存储地形数据
 			terrain_data[x][y] = {
@@ -116,26 +117,58 @@ func index_to_grid(index: int) -> Vector2i:
 	return Vector2i(x, y)
 
 
+# 调试可视化
+var debug_marker = MeshInstance2D.new()
+var debug_mesh = QuadMesh.new()
+
+func _ready():
+	debug_mesh.size = Vector2(8, 8)
+	debug_marker.mesh = debug_mesh
+	debug_marker.modulate = Color.RED
+	add_child(debug_marker)
+	debug_marker.hide()
+
 # 处理点击事件
-func handle_click(event: InputEventMouseButton)->Dictionary:
-	# 坐标转换
+func handle_click(event: InputEventMouseButton) -> Dictionary:
+	# 获取相机变换
+	var camera = get_viewport().get_camera_2d()
+	var camera_transform = camera.get_camera_transform()
+	
+	# 坐标转换：屏幕→世界→局部
 	var global_click_pos = event.position
-	var local_click_pos = multi_mesh_instance.global_transform.affine_inverse() * global_click_pos
+	var world_pos = camera_transform.affine_inverse() * global_click_pos
+	var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
+	
+	# 显示调试标记
+	debug_marker.position = world_pos
+	debug_marker.show()
 	
 	# 计算网格坐标
-	var grid_x = floor(local_click_pos.x / tile_size)
-	var grid_y = floor(local_click_pos.y / tile_size)
+	var grid_x = floor(local_pos.x / tile_size)
+	var grid_y = floor(local_pos.y / tile_size)
+	
+	# 调试输出
+	print("点击位置计算: ", {
+		"屏幕坐标": global_click_pos,
+		"世界坐标": world_pos,
+		"局部坐标": local_pos,
+		"网格坐标": Vector2(grid_x, grid_y),
+		"tile_size": tile_size,
+		"相机位置": camera.position,
+		"相机缩放": camera.zoom
+	})
 	# 边界检查
-	if is_within_bounds(grid_x, grid_y) :
-		var data:={}
-		data.merge(terrain_data[grid_x][grid_y])
-		data.merge({"is_within_bounds"=true})
-		data.merge({"pos_index":Vector2(grid_x, grid_y)})
-		data.merge({"made":"world/TerrainGenerator"})
-		main.data=data
-		
+	if is_within_bounds(grid_x, grid_y):
+		var grid_pos = Vector2i(grid_x, grid_y)
+		var data = {
+			"is_within_bounds": true,
+			"pos_index": grid_pos,
+			"world_pos": world_pos,
+			"terrain_type": terrain_data[grid_x][grid_y].terrain_type
+		}
+		terrain_clicked.emit(data)
 		return data
-	return {"is_within_bounds":false,"made":"world/TerrainGenerator"}
+	return {"is_within_bounds": false}
 
 
 # 边界检查
@@ -145,7 +178,6 @@ func get_terrain_data()->Array:
 	return self.terrain_data
 # ===== 新增交互相关属性和信号 =====
 signal terrain_hovered(grid_pos: Vector2i)
-signal terrain_clicked(grid_pos: Vector2i)
 signal terrain_exited()
 
 enum INTERACTION_STATE {
@@ -203,11 +235,12 @@ func handle_press(event: InputEventMouseButton):
 # 处理点击释放
 func handle_release():
 	if pressed_index != -1:
-		var grid_pos = index_to_grid(pressed_index)
+		#var grid_pos=t(pressed_index)
 		reset_terrain_appearance(pressed_index)
 		apply_hover_effect(pressed_index)
-		terrain_clicked.emit(grid_pos)
+		#terrain_clicked.emit(grid_pos)
 		pressed_index = -1
+		
 
 # ===== 交互视觉效果 =====
 func apply_hover_effect(index: int):
