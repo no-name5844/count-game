@@ -18,6 +18,7 @@ script = ExtResource("1_wm")
 script = ExtResource("5_cm")
 
 [node name="TerrainGenerator" type="MultiMeshInstance2D" parent="."]
+visible = false
 script = ExtResource("2_tg")
 
 [node name="CountyManager" type="MultiMeshInstance2D" parent="."]

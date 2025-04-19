@@ -2,6 +2,16 @@
 class_name TerrainGenerator
 extends MultiMeshInstance2D
 
+# 工具类引用
+
+
+# 获取相机（复用方法）
+func _get_camera() -> Camera2D:
+	var viewport = get_viewport()
+	if viewport == null:
+		return null
+	return viewport.get_camera_2d()
+
 signal terrain_clicked(data: Dictionary)
 var main:Node
 func set_node(node:MultiMeshInstance2D,_main:Node):

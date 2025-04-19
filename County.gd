@@ -2,7 +2,6 @@
 class_name County
 extends Node2D
 
-# 郡县属性
 var county_name: String = ""
 
 # 核心游戏属性
@@ -42,7 +41,32 @@ func initialize(config: CountyConfig) -> void:
 	load_config(config)
 	setup_rendering()
 	setup_gameplay_systems()
-
+func _init(p_county_name: String = "", p_position: Vector2 = Vector2.ZERO, p_color: Color = Color.WHITE) -> void:
+	# 初始化基本属性
+	county_name = p_county_name
+	position = p_position
+	base_color = p_color
+	
+	# 初始化默认游戏系统数据
+	economy = {
+		"gdp": 10000.0,
+		"resources": {"food": 1000, "wood": 500, "gold": 200}
+	}
+	
+	military = {
+		"power": 100.0,
+		"units": [],
+		"defense": 50.0
+	}
+	
+	diplomacy = {
+		"relations": {},
+		"allies": []
+	}
+	
+	# 调试输出
+	print("County基础初始化完成 - 名称: %s" % county_name)
+	
 func setup_gameplay_systems() -> void:
 	# 经济系统
 	add_child(EconomySystem.new())
@@ -100,11 +124,25 @@ func create_multimesh() -> MultiMesh:
 	mm.mesh = create_optimized_mesh()
 	return mm
 
+# 基础显示颜色
+var base_color: Color = Color(0.8, 0.8, 0.8, 1.0)
+
 func create_optimized_mesh() -> Mesh:
 	# 使用更高效的网格格式
 	var mesh = QuadMesh.new()
 	mesh.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 32)
+	
+	# 创建支持顶点颜色的材质
+	var county_material = StandardMaterial3D.new()
+	county_material.vertex_color_use_as_albedo = true
+	mesh.surface_set_material(0, county_material)
+	
 	return mesh
+
+func set_county_color(color: Color) -> void:
+	base_color = color
+	if multimesh_instance and multimesh_instance.multimesh:
+		multimesh_instance.multimesh.set_instance_color(multimesh_id, color)
 
 # 内存管理
 func cleanup() -> void:

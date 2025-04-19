@@ -50,6 +50,31 @@ func _assign_render_target(county: County) -> void:
 	# 分配实例ID
 	county.multimesh_id = batch.used
 	county.multimesh_instance = batch.instance
+	
+	# 设置初始颜色和变换
+	var mm = batch.instance.multimesh
+	mm.set_instance_color(county.multimesh_id, county.base_color)
+	mm.set_instance_transform_2d(county.multimesh_id, Transform2D(0.0, county.position))
+	
+	# 更新可见实例数
+	if mm.visible_instance_count <= county.multimesh_id:
+		mm.visible_instance_count = county.multimesh_id + 1
+	
+	# 调试可视化
+	var debug_label = Label.new()
+	debug_label.text = county.county_name
+	debug_label.position = county.position
+	debug_label.modulate = Color.RED
+	add_child(debug_label)
+	
+	print("为County %s 分配渲染目标: 位置=%s, 颜色=%s, 批次=%d, 实例ID=%d" % [
+		county.county_name,
+		county.position,
+		county.base_color,
+		active_batches.size()-1,
+		county.multimesh_id
+	])
+	
 	batch.used += 1
 
 func _add_new_batch() -> Dictionary:
@@ -67,8 +92,16 @@ func _add_new_batch() -> Dictionary:
 func _create_multimesh() -> MultiMesh:
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
-	mm.mesh = QuadMesh.new()
+	
+	# 创建带材质的网格
+	var mesh = QuadMesh.new()
+	var material = StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	mesh.surface_set_material(0, material)
+	
+	mm.mesh = mesh
 	mm.instance_count = BATCH_SIZE
+	mm.visible_instance_count = 0  # 初始不可见
 	return mm
 
 func _recycle_render_slot(county: County) -> void:
