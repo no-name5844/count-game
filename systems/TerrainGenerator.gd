@@ -121,26 +121,7 @@ func set_instance_properties(x: int, y: int, index: int, color:Color):
 	multimesh.set_instance_transform_2d(index, Transform2D(0.0, position))
 	multimesh.set_instance_color(index, color)
 
-# 输入处理
-func get_terrain_index_at_position(screen_pos: Vector2) -> int:
-	# 获取相机变换
-	var viewport = get_viewport()
-		
-	var camera = viewport.get_camera_2d()
 
-		
-	var camera_transform = camera.get_viewport_transform()
-	
-	# 坐标转换：屏幕→世界→局部
-	var global_click_pos = screen_pos
-	var world_pos = camera_transform.affine_inverse() * global_click_pos
-	var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
-	var grid_x = floor(local_pos.x / tile_size)
-	var grid_y = floor(local_pos.y / tile_size)
-	
-	if is_within_bounds(grid_x, grid_y):
-		return calculate_instance_index(grid_x, grid_y)
-	return -1
 
 func index_to_grid(index: int) -> Vector2i:
 	var x = index / map_size.y
@@ -159,9 +140,36 @@ func _ready():
 	add_child(debug_marker)
 	debug_marker.hide()
 
+
+func get_terrain_index_at_position(screen_pos: Vector2) -> int:
+	if not is_instance_valid(multi_mesh_instance):
+		return -1
+		
+	var viewport = get_viewport()
+	if not viewport:
+		return -1
+		
+	var camera = viewport.get_camera_2d()
+	if not camera:
+		return -1
+
+	var camera_transform = camera.get_viewport_transform()
+	
+	var global_click_pos = screen_pos
+	var world_pos = camera_transform.affine_inverse() * global_click_pos
+	if is_instance_valid(multi_mesh_instance):
+		var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
+		var grid_x = floor(local_pos.x / float(tile_size))
+		var grid_y = floor(local_pos.y / float(tile_size))
+		if is_within_bounds(grid_x, grid_y):
+			return calculate_instance_index(grid_x, grid_y)
+	else:
+		return -1
+	return -1
+
 # 处理点击事件
 func handle_click(event: InputEventMouseButton) -> Dictionary:
-	# 获取相机变换
+	
 	var viewport = get_viewport()
 	if viewport == null:
 		return {"is_within_bounds": false}
@@ -172,29 +180,37 @@ func handle_click(event: InputEventMouseButton) -> Dictionary:
 		
 	var camera_transform = camera.get_viewport_transform()
 	
-	# 坐标转换：屏幕→世界→局部
 	var global_click_pos = event.position
 	var world_pos = camera_transform.affine_inverse() * global_click_pos
-	var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
-	
-	# 显示调试标记
-	
-	# 计算网格坐标
-	var grid_x = floor(local_pos.x / tile_size)
-	var grid_y = floor(local_pos.y / tile_size)
-	
-	# 边界检查
-	if is_within_bounds(grid_x, grid_y):
-		var grid_pos = Vector2i(grid_x, grid_y)
-		var data = {
-			"is_within_bounds": true,
-			"pos_index": grid_pos,
-			"world_pos": world_pos,
-			"terrain_type": terrain_data[grid_x][grid_y].terrain_type
-		}
-		terrain_clicked.emit(data)
-		return data
+	if is_instance_valid(multi_mesh_instance):
+		var local_pos = multi_mesh_instance.global_transform.affine_inverse() * world_pos
+		var grid_x = floor(local_pos.x / float(tile_size))
+		var grid_y = floor(local_pos.y / float(tile_size))
+
+		
+
+		
+		if is_within_bounds(grid_x, grid_y):
+			var grid_pos = Vector2i(grid_x, grid_y)
+			var data = {
+				"is_within_bounds": true,
+				"pos_index": grid_pos,
+				"world_pos": world_pos,
+				"terrain_type": terrain_data[grid_x][grid_y].terrain_type
+			}
+			terrain_clicked.emit(data)
+			return data
+	else:
+		return {"is_within_bounds": false}
 	return {"is_within_bounds": false}
+
+
+# 避免变量名遮蔽基类属性
+func some_function():
+	var _material = load("res://path_to_material.tres")
+	var _position = Vector2(10, 10)
+
+
 
 
 # 边界检查
@@ -202,6 +218,63 @@ func is_within_bounds(x: int, y: int) -> bool:
 	return x >= 0 && y >= 0 && x < map_size.x && y < map_size.y
 func get_terrain_data()->Array:
 	return self.terrain_data
+
+# 序列化地形数据
+func serialize() -> Dictionary:
+	var serialized = {
+		"terrain_data": [],
+		"map_size": [map_size.x, map_size.y],
+		"tile_size": tile_size
+	}
+	
+	for x in terrain_data.size():
+		serialized["terrain_data"].append([])
+		for y in terrain_data[x].size():
+			var tile = terrain_data[x][y]
+			serialized["terrain_data"][x].append({
+				"instance_index": tile["instance_index"],
+				"terrain_type": tile["terrain_type"],
+				"base_color": [tile["base_color"].r, tile["base_color"].g, tile["base_color"].b, tile["base_color"].a]
+			})
+	return serialized
+
+# 从序列化数据恢复地形
+func deserialize(data: Dictionary) -> void:
+	if not data.has("terrain_data") or not data.has("map_size") or not data.has("tile_size"):
+		push_error("Invalid terrain data format")
+		return
+	
+	map_size = Vector2i(data["map_size"][0], data["map_size"][1])
+	tile_size = data["tile_size"]
+	
+	# 初始化MultiMesh
+	multimesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_2D
+	multimesh.use_colors = true
+	multimesh.mesh = create_tile_mesh(tile_size)
+	multimesh.instance_count = map_size.x * map_size.y
+	
+	# 恢复地形数据
+	terrain_data = []
+	for x in data["terrain_data"].size():
+		terrain_data.append([])
+		for y in data["terrain_data"][x].size():
+			var tile = data["terrain_data"][x][y]
+			var color_data = tile["base_color"]
+			var color = Color(color_data[0], color_data[1], color_data[2], color_data[3])
+			
+			terrain_data[x].append({
+				"instance_index": tile["instance_index"],
+				"terrain_type": tile["terrain_type"],
+				"base_color": color
+			})
+			
+			# 恢复实例属性
+			set_instance_properties(x, y, tile["instance_index"], color)
+	
+	# 应用MultiMesh到场景
+	if multi_mesh_instance:
+		multi_mesh_instance.multimesh = multimesh
 # ===== 新增交互相关属性和信号 =====
 signal terrain_hovered(grid_pos: Vector2i)
 signal terrain_exited()

@@ -1,0 +1,35 @@
+[33mcommit 923b6531da5131d1957842e89d63dc828e5fd887[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m)[m
+Author: a111 <a111@163.com>
+Date:   Sun Apr 13 18:23:36 2025 +0800
+
+    11
+
+[33mcommit f41f4a0de3b2942a96ef0a738d1f42eb5ee1ab58[m
+Author: a111 <a111@163.com>
+Date:   Sat Apr 12 13:31:52 2025 +0800
+
+    refactor: 重构County和CountyConfig类，并更新相关逻辑
+
+[33mcommit 4264ec792fb9c95c9e008394f49f8d6085968c7b[m
+Author: a111 <a111@163.com>
+Date:   Sat Apr 12 10:33:39 2025 +0800
+
+    feat(systems): 添加CountyManager和TerrainGenerator脚本及交互功能
+    feat(config): 添加TerrainConfig和WorldConfig资源
+    feat(ui): 添加UIManager脚本及交互界面
+    feat(project): 初始化项目配置文件project.godot
+    feat(icon): 添加项目图标icon.svg及其导入信息
+    fix: 移除过时的TerrainBit, TerrainChunk, TerrainGenerator, WorldGenerator脚本
+    style: 格式化新增脚本及资源文件
+
+[33mcommit fa26406e9477993b2d4985ce91146484699d347c[m
+Author: a111 <a111@163.com>
+Date:   Fri Apr 4 14:32:51 2025 +0800
+
+    2
+
+[33mcommit cff0250b57e717d0d3a0c9cde57f8a68c0ebf9f3[m
+Author: a111 <a111@163.com>
+Date:   Fri Apr 4 11:08:14 2025 +0800
+
+    1

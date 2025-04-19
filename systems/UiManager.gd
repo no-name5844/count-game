@@ -9,6 +9,8 @@ extends CanvasLayer
 @onready var game_ui: Control = %GameUI
 @onready var setup_ui: Control = %SetupUI
 
+@onready var world_manager = $".."
+
 var county_menu = preload("res://scenes/ui/CountyMenu.tscn")
 var current_county_menu: Control = null
 
@@ -88,3 +90,16 @@ func _get_month_name(month: int) -> String:
 
 func log_event(event_text: String):
 	event_log.append_text("[%s] %s\n" % [Time.get_time_string_from_system(), event_text])
+
+func _on_confirm_yes_button_pressed():
+	if world_manager:
+		world_manager.regenerate_terrain()
+		event_log.append_text("[系统] 地形已重新生成\n")
+
+# 初始化UI信号连接
+func _connect_ui_signals():
+	var confirm_button = $"/root/Main/UIManager/DialogContainer/ConfirmPanel/ConfirmYesButton" as Button
+	if confirm_button:
+		confirm_button.pressed.connect(_on_confirm_yes_button_pressed)
+	else:
+		push_error("Failed to connect ConfirmYesButton signal")
