@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Data="res://systems/GameData.gd"
+_county="*res://County.gd"
 
 [display]
 

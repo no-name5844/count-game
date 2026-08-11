@@ -22,7 +22,7 @@ func setup(county: County) -> void:
 	$TabContainer/Overview/NameLabel.text = county.county_name
 	$TabContainer/Overview/PopulationLabel.text = tr("POPULATION_LABEL") % county.population
 	
-	# 设置县图标
+	# 设置county图标
 	if county.has_icon():
 		$TabContainer/Overview/Header/CountyIcon.texture = county.get_icon()
 	

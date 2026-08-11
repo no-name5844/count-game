@@ -1,0 +1,98 @@
+[gd_scene load_steps=10 format=3 uid="uid://bypfh5lol3spr"]
+
+[ext_resource type="Script" path="res://systems/WorldManager.gd" id="1_wm"]
+[ext_resource type="Script" path="res://systems/TerrainGenerator.gd" id="2_tg"]
+[ext_resource type="Script" path="res://systems/CountyManager.gd" id="3_cm"]
+[ext_resource type="Script" path="res://systems/UIManager.gd" id="4_um"]
+[ext_resource type="Script" path="res://systems/GameStateManager.gd" id="5_cm"]
+[ext_resource type="Script" path="res://camera.gd" id="6_vwt3p"]
+[ext_resource type="Script" path="res://systems/EventSysten.gd" id="6_w76w7"]
+[ext_resource type="PackedScene" uid="uid://dtrta447yjnvp" path="res://scenes/ui/CountyMenu.tscn" id="6_wcofv"]
+
+[sub_resource type="MultiMesh" id="MultiMesh_vemfw"]
+
+[node name="WorldManager" type="Node2D"]
+script = ExtResource("1_wm")
+
+[node name="GameStateManager" type="Node" parent="."]
+script = ExtResource("5_cm")
+
+[node name="TerrainGenerator" type="MultiMeshInstance2D" parent="."]
+script = ExtResource("2_tg")
+
+[node name="CountyManager" type="MultiMeshInstance2D" parent="."]
+visible = false
+multimesh = SubResource("MultiMesh_vemfw")
+script = ExtResource("3_cm")
+
+[node name="UIManager" type="CanvasLayer" parent="."]
+layer = 100
+script = ExtResource("4_um")
+
+[node name="MainMenu" type="Control" parent="UIManager"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="ScenarioChoicePanel" type="Control" parent="UIManager/MainMenu"]
+visible = false
+anchors_preset = 0
+
+[node name="GameUI" type="CanvasLayer" parent="UIManager"]
+visible = false
+
+[node name="SetupUI" type="Control" parent="UIManager"]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+
+[node name="CountyMenu" parent="UIManager" instance=ExtResource("6_wcofv")]
+visible = false
+
+[node name="DialogContainer" type="Control" parent="UIManager"]
+visible = false
+light_mask = 3
+layout_mode = 3
+anchors_preset = 0
+offset_left = 895.0
+offset_top = 481.0
+offset_right = 1037.0
+offset_bottom = 571.0
+
+[node name="ConfirmPanel" type="Panel" parent="UIManager/DialogContainer"]
+layout_mode = 0
+offset_right = 142.0
+offset_bottom = 90.0
+
+[node name="ConfirmLabel" type="Label" parent="UIManager/DialogContainer/ConfirmPanel"]
+layout_mode = 0
+offset_right = 128.0
+offset_bottom = 23.0
+text = "是否重新生成地形"
+
+[node name="ConfirmYesButton" type="Button" parent="UIManager/DialogContainer/ConfirmPanel"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 40.0
+offset_right = 32.0
+offset_bottom = 71.0
+text = "是"
+
+[node name="ConfirmNoButton" type="Button" parent="UIManager/DialogContainer/ConfirmPanel"]
+layout_mode = 0
+offset_left = 82.0
+offset_top = 40.0
+offset_right = 106.0
+offset_bottom = 71.0
+text = "否"
+
+[node name="CameraController" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+script = ExtResource("6_vwt3p")
+
+[node name="EventSystem" type="Node" parent="."]
+script = ExtResource("6_w76w7")
+
+[connection signal="pressed" from="UIManager/DialogContainer/ConfirmPanel/ConfirmYesButton" to="." method="_on_confirm_yes_button_pressed"]
+[connection signal="pressed" from="UIManager/DialogContainer/ConfirmPanel/ConfirmNoButton" to="." method="_on_confirm_no_button_pressed"]

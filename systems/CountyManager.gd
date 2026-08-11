@@ -1,66 +1,103 @@
 # CountyManager.gd
+# county管理系统，负责管理游戏中所有county实体的创建、渲染和状态管理
+# 实现批量渲染优化和数据持久化功能
+
 extends Node
 class_name CountyManager
 
-# 配置常量
+# 配置 ======================================================
+
+# county配置资源
+@onready var config = load("res://config/CountyConfig.tres")
+
+# 每批次渲染的最大实例数
 const BATCH_SIZE = 5000
-const COUNTY_SCENE = preload("res://County.gd")
 
-# 核心数据
-var counties = []          # 存储所有County实例
-var active_batches = []     # 当前可用的渲染批次
+# 核心数据 ==================================================
 
+# 存储所有County实例的数组
+var counties = []
+# 当前可用的渲染批次数组，每个元素是包含实例和使用计数的字典
+var active_batches = []
+
+# 生命周期 =================================================
+
+# 场景就绪时初始化首个渲染批次
 func _ready():
-	# 初始化首个批次
 	_add_new_batch()
 
-# 基础接口 --------------------------------------------------
+# county管理接口 ================================================
+
+# 创建新county
+# @param data county配置数据
+# @return 新创建的County实例
 func create_county(data: Dictionary) -> County:
-	var config = CountyConfig.new()
-	config.county_name = data.get("name", "")
-	config.county_color = data.get("color", Color.WHITE)
-	
-	# Initialize default RegionData
-	var region_data = RegionData.new()
-	region_data.name = data.get("name", "")
-	region_data.color = data.get("color", Color.WHITE)
-	config.region_data = region_data
-	
-	var new_county = COUNTY_SCENE.new()
-	new_county.initialize(config)
-	
+	var new_county = _create_new_county(data)
 	_assign_render_target(new_county)
-	counties.append(new_county)
-	add_child(new_county)
+	_add_county_to_management(new_county)
 	return new_county
 
-func remove_county(county: County) -> void:
-	if county in counties:
-		_recycle_render_slot(county)
-		counties.erase(county)
-		county.queue_free()
+# 创建新county实例（内部方法）
+# @param data county配置数据
+# @return 新创建的County实例
+func _create_new_county(data: Dictionary) -> County:
+	var new_county = County.new()
+	new_county._from_dictionary(data)
+	return new_county
 
-# 渲染管理 --------------------------------------------------
+# 将county添加到管理系统（内部方法）
+# @param county 要添加的County实例
+func _add_county_to_management(county):
+	counties.append(county)
+	add_child(county)
+
+# 移除county
+# @param _county 要移除的County实例
+func remove_county(_county: County):
+	counties.erase(_county)
+	_county.queue_free()
+
+# 渲染管理 ==================================================
+
+# 为county分配渲染目标（内部方法）
+# @param county 需要分配渲染目标的County实例
 func _assign_render_target(county: County) -> void:
-	# 获取可用批次
-	var batch = active_batches[-1] 
-	if batch.used >= BATCH_SIZE:
+	var batch = _get_available_batch()
+	_assign_instance_id(county, batch)
+	_setup_instance_properties(county, batch)
+	_show_debug_label(county)
+	_update_batch_usage(batch)
+
+# 获取可用渲染批次（内部方法）
+# @return 可用批次的字典
+func _get_available_batch():
+	var batch = active_batches[-1] if active_batches else null
+	if not batch or batch.used >= BATCH_SIZE:
 		batch = _add_new_batch()
-	
-	# 分配实例ID
+	return batch
+
+# 分配实例ID（内部方法）
+# @param county 需要ID的County实例
+# @param batch 目标批次
+func _assign_instance_id(county, batch):
 	county.multimesh_id = batch.used
 	county.multimesh_instance = batch.instance
-	
-	# 设置初始颜色和变换
+
+# 设置实例属性（内部方法）
+# @param county 目标County实例
+# @param batch 所属批次
+func _setup_instance_properties(county, batch):
 	var mm = batch.instance.multimesh
-	mm.set_instance_color(county.multimesh_id, county.base_color)
+	mm.set_instance_color(county.multimesh_id, county.color)
 	mm.set_instance_transform_2d(county.multimesh_id, Transform2D(0.0, county.position))
 	
 	# 更新可见实例数
 	if mm.visible_instance_count <= county.multimesh_id:
 		mm.visible_instance_count = county.multimesh_id + 1
-	
-	# 调试可视化
+
+# 显示调试标签（内部方法）
+# @param county 目标County实例
+func _show_debug_label(county):
 	var debug_label = Label.new()
 	debug_label.text = county.county_name
 	debug_label.position = county.position
@@ -70,13 +107,18 @@ func _assign_render_target(county: County) -> void:
 	print("为County %s 分配渲染目标: 位置=%s, 颜色=%s, 批次=%d, 实例ID=%d" % [
 		county.county_name,
 		county.position,
-		county.base_color,
+		county.color,
 		active_batches.size()-1,
 		county.multimesh_id
 	])
-	
+
+# 更新批次使用计数（内部方法）
+# @param batch 目标批次
+func _update_batch_usage(batch):
 	batch.used += 1
 
+# 添加新渲染批次（内部方法）
+# @return 新批次的字典
 func _add_new_batch() -> Dictionary:
 	var new_mmi = MultiMeshInstance2D.new()
 	new_mmi.multimesh = _create_multimesh()
@@ -89,6 +131,8 @@ func _add_new_batch() -> Dictionary:
 	active_batches.append(new_batch)
 	return new_batch
 
+# 创建多网格资源（内部方法）
+# @return 配置好的MultiMesh实例
 func _create_multimesh() -> MultiMesh:
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
@@ -104,92 +148,120 @@ func _create_multimesh() -> MultiMesh:
 	mm.visible_instance_count = 0  # 初始不可见
 	return mm
 
-func _recycle_render_slot(county: County) -> void:
-	# 简单实现：不做实时回收，重置整个批次
-	county.multimesh_instance.multimesh = null
-	active_batches[-1].used -= 1
+# 数据持久化 ================================================
 
-# 数据持久化 ------------------------------------------------
+# 保存游戏数据
+# @return 包含所有county数据的字典
 func save_game() -> Dictionary:
 	var data = []
 	for c in counties:
-		data.append({
-			"config": c.get_config(),
-			"position": {"x": c.position.x, "y": c.position.y}
-		})
+		data.append(_get_county_save_data(c))
 	return {"counties": data}
 
+# 获取county保存数据（内部方法）
+# @param county 目标County实例
+# @return county数据的字典
+func _get_county_save_data(county):
+	return {
+		"config": county.get_config(),
+		"position": {"x": county.position.x, "y": county.position.y}
+	}
+
+# 加载游戏数据
+# @param save_data 要加载的保存数据
 func load_game(save_data: Dictionary) -> void:
 	clear_all()
 	for entry in save_data.get("counties", []):
 		var county = create_county(entry.config)
 		county.position = Vector2(entry.position.x, entry.position.y)
 
+# 清空所有数据
 func clear_all() -> void:
 	for c in counties:
 		remove_county(c)
 	active_batches.clear()
 
-# 位置查询 --------------------------------------------------
+# 位置查询 ==================================================
+
+# 获取指定位置的county
+# @param grid_pos 网格位置
+# @return 该位置的County实例，没有则返回null
 func get_county_at_position(grid_pos: Vector2) -> County:
-	# 从TerrainGenerator获取tile_size
-	var tile_size = get_node("/root/WorldManager/TerrainGenerator").tile_size
-	
-	# 查找与网格坐标匹配的County
-	print("正在查找匹配County的网格坐标: ", grid_pos)
-	print("使用的tile_size: ", tile_size)
-	
+	var tile_size = _get_tile_size()
+	return _find_county_at_position(grid_pos, tile_size)
+
+# 获取瓦片尺寸（内部方法）
+# @return 瓦片尺寸
+func _get_tile_size():
+	return get_node("/root/WorldManager/TerrainGenerator").tile_size
+
+# 查找指定位置的county（内部方法）
+# @param grid_pos 网格位置
+# @param tile_size 瓦片尺寸
+# @return 匹配的County实例或null
+func _find_county_at_position(grid_pos, tile_size):
 	for county in counties:
-		# 使用与TerrainGenerator一致的坐标转换公式
-		var county_grid_pos = Vector2(
-			floor(county.position.x / tile_size),
-			floor(county.position.y / tile_size)
-		)
-		
-		print("County位置检查: ", {
-			"名称": county.county_name,
-			"实际位置": county.position,
-			"计算网格坐标": county_grid_pos,
-			"目标网格坐标": grid_pos,
-			"匹配": county_grid_pos == grid_pos,
-			"tile_size": tile_size
-		})
-		
+		var county_grid_pos = _calculate_grid_position(county, tile_size)
 		if county_grid_pos == grid_pos:
-			print("找到匹配的County: ", county.county_name)
 			return county
-	
-	print("未找到匹配的County")
 	return null
 
-# 性能优化 --------------------------------------------------
+# 计算county的网格位置（内部方法）
+# @param county 目标County实例
+# @param tile_size 瓦片尺寸
+# @return 网格位置
+func _calculate_grid_position(county, tile_size):
+	return Vector2(
+		floor(county.position.x / tile_size),
+		floor(county.position.y / tile_size)
+	)
+
+# 性能优化 ==================================================
+
+# 更新所有county的变换
 func update_all_transforms() -> void:
 	for county in counties:
 		county.update_transform()
 
-# 初始County生成 --------------------------------------------
-func generate_initial_countries(seed: int, count: int = 10) -> void:
+# 初始county生成 ================================================
+
+# 生成初始county
+# @param random_seed 随机种子
+# @param count 要生成的county数量
+func generate_initial_countries(random_seed: int, count: int = 10) -> void:
+	seed(random_seed)
 	randomize()
-	
-	# 获取地形参数
-	var terrain = get_node("/root/WorldManager/TerrainGenerator")
-	var map_size = terrain.map_size
-	var tile_size = terrain.tile_size
+	var terrain_params = _get_terrain_params()
 	
 	for i in range(count):
-		# 生成随机位置（确保在map范围内）
-		var x = randi() % int(map_size.x * 0.8) + map_size.x * 0.1
-		var y = randi() % int(map_size.y * 0.8) + map_size.y * 0.1
-		var world_pos = Vector2(x * tile_size, y * tile_size)
-		
-		var data = {
-			"name": "County_%d" % i,
-			"color": Color(randf(), randf(), randf()),
-			"position": {"x": world_pos.x, "y": world_pos.y}
-		}
-		
-		print("生成County_%d: 世界坐标=%s 网格坐标=(%d,%d)" % [
-			i, world_pos, x, y
-		])
-		
-		create_county(data)
+		var world_pos = _generate_random_position(terrain_params)
+		var data = _create_initial_county_data(i, world_pos)
+		counties.append(create_county(data))
+
+# 获取地形参数（内部方法）
+# @return 包含地形参数的字典
+func _get_terrain_params():
+	var terrain = get_node("/root/WorldManager/TerrainGenerator")
+	return {
+		"map_size": terrain.map_size,
+		"tile_size": terrain.tile_size
+	}
+
+# 生成随机位置（内部方法）
+# @param terrain_params 地形参数
+# @return 随机位置
+func _generate_random_position(terrain_params):
+	var x = randi() % int(terrain_params.map_size.x * 0.8) + terrain_params.map_size.x * 0.1
+	var y = randi() % int(terrain_params.map_size.y * 0.8) + terrain_params.map_size.y * 0.1
+	return Vector2(x * terrain_params.tile_size, y * terrain_params.tile_size)
+
+# 创建初始county数据（内部方法）
+# @param index county索引
+# @param world_pos 世界位置
+# @return county配置数据
+func _create_initial_county_data(index, world_pos):
+	return {
+		"name": "County_%d" % index,
+		"color": Color(randf(), randf(), randf()),
+		"position": {"x": world_pos.x, "y": world_pos.y}
+	}

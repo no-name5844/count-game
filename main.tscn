@@ -65,11 +65,13 @@ offset_right = 142.0
 offset_bottom = 90.0
 
 [node name="ConfirmLabel" type="Label" parent="UIManager/DialogContainer/ConfirmPanel"]
+layout_mode = 0
 offset_right = 128.0
 offset_bottom = 23.0
 text = "是否重新生成地形"
 
 [node name="ConfirmYesButton" type="Button" parent="UIManager/DialogContainer/ConfirmPanel"]
+layout_mode = 0
 offset_left = 8.0
 offset_top = 40.0
 offset_right = 32.0
@@ -77,6 +79,7 @@ offset_bottom = 71.0
 text = "是"
 
 [node name="ConfirmNoButton" type="Button" parent="UIManager/DialogContainer/ConfirmPanel"]
+layout_mode = 0
 offset_left = 82.0
 offset_top = 40.0
 offset_right = 106.0
